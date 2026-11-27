@@ -11,6 +11,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Native evidence preflight refused' }
 $root = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'AdmissionPolicy.ps1')
 . (Join-Path $PSScriptRoot 'ContinuationPolicy.ps1')
+. (Join-Path $PSScriptRoot 'GuiPolicy.ps1')
 Add-Type -Path @((Join-Path $PSScriptRoot 'MemoryGuard.cs'), (Join-Path $PSScriptRoot 'ContainedProcess.cs'))
 $cargo = (Get-Command cargo.exe -CommandType Application -ErrorAction Stop).Source
 $source = Join-Path $root 'vilauncher/src-tauri'
@@ -47,6 +48,7 @@ try {
             (Join-Path $attempt ($profile + '.stdout.txt')), (Join-Path $attempt ($profile + '.stderr.txt')), 1800)
         $report.configurations += [ordered]@{ name = $profile; arguments = $arguments; admission = $gate; result = (Get-ResultRecord $outcome) }
         if ($outcome.ExitCode -ne 0 -or $outcome.StopReason -cne 'exited') { throw 'Updater profile test failed; no retry' }
+        Assert-UpdaterTestOutput ([IO.File]::ReadAllText((Join-Path $attempt ($profile + '.stdout.txt')))) $profile
     }
     $report.status = 'passed'
 } catch {

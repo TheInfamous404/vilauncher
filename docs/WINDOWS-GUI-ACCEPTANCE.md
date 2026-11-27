@@ -141,6 +141,9 @@ the crate's tests but executes only updater tests. It writes a separate
 `results\updater-profiles-<guid>\result.json` and rechecks source, native result
 and executable preservation. It never changes the seven-stage result. Require
 both release configurations to pass before proceeding.
+The helper checks that the policy assertion actually ran, that the development
+refusal test passed in the development profile and was absent in production.
+Zero tests or ignored tests cannot satisfy this check.
 
 ## Owner offline GUI phase, after approval
 

@@ -66,4 +66,13 @@ $base = Copy-Data $overlay; $base.build.Remove('features')
 $development = New-TauriValidationOverlay $base $root
 Assert ($development.build.features.Count -eq 1 -and $development.build.features[0] -ceq 'dev-build') 'Feature was not enabled'
 Assert (-not $base.build.Contains('features')) 'Base configuration mutated'
-Write-Output ('PASS: eligible evidence, ' + $cases.Count + ' refusal cases, synthetic seed, checklist, development overlay')
+$productionOutput = "test updater::update_policy_matches_build_configuration ... ok`n"
+$developmentOutput = $productionOutput + "test updater::development_builds_never_update ... ok`r`n"
+Assert-UpdaterTestOutput $productionOutput 'release-production'
+Assert-UpdaterTestOutput $developmentOutput 'release-development'
+foreach ($pair in @(@('', 'release-production'), @($productionOutput, 'release-development'), @($developmentOutput, 'release-production'), @($productionOutput.Replace('ok', 'ignored'), 'release-production'))) {
+    $refused = $false
+    try { Assert-UpdaterTestOutput $pair[0] $pair[1] } catch { $refused = $true }
+    Assert $refused 'Zero, skipped or wrong-profile tests must not pass'
+}
+Write-Output ('PASS: eligible evidence, ' + $cases.Count + ' refusal cases, synthetic seed, checklist, development overlay, updater test-output checks')

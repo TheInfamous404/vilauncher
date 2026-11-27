@@ -44,10 +44,11 @@ overlay did not enable `dev-build`. No interrupted task was presumed complete.
 | Existing benchmark import/export suite | PASS; canonical Python analyzer comparison skipped because `GTA6_ANALYZER` was unset |
 | New GUI fixture suite | 4 tests PASS; initial error was an over-anchored test regex matching the Error wrapper, corrected and rerun with `--only gui` |
 | Recovered fixture provenance | Exact original bytes retained; canonical exporter equality with only project ID changed; original/copy SHA-256 both `c476ff4f9cc3362cb5f5b9e5967418764f993d6512f944ba2cf10e9572678fdb` |
-| Portable GUI evidence policy | PASS: eligible evidence, 22 refusal mutations, seed, 14-check checklist and feature-overlay behavior |
+| Portable GUI evidence policy | PASS: eligible evidence, 22 refusal mutations, seed, 14-check checklist, feature-overlay behavior and updater output checks (empty/skipped/wrong-profile output refused) |
 | Actual shared continuation overlay + development wrapper | PASS on Linux; emitted `build.features: ["dev-build"]` and preserved base configuration |
 | Existing shared full-validation policy | PASS, 177 synthetic assertions; no Windows calls, native child processes or networking |
 | PowerShell parser | All new PowerShell files parse on portable PowerShell 7.7.0 |
+| Package smoke check | PASS for implementation commit `831f622`: all 147 archived source hashes, support hashes, generated runner parse, actual development overlay, candidate identity and refusal to overwrite an existing archive; six unchanged support/license files match their pinned original bytes |
 | Existing browser suite with additions | PASS in installed Linux Chromium/Playwright against local Vite; external requests blocked and context offline before import. Initial added malformed-error assertion omitted the existing `Import refused:` prefix; corrected and rerun successfully |
 | Rust toolchain | Unavailable on Devbox; no Rust compilation/test pass claimed, no toolchain installed |
 | Accepted evidence preservation | All files under the existing `state/m1` and `setup/native-validation/full-validation` directories match the SHA-256 inventory taken before edits |

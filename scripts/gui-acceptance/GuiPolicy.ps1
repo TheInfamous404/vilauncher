@@ -56,3 +56,10 @@ function Get-GuiCheckNames {
         'malformed_error_private', 'inert_text', 'unknown_telemetry_failed_worker', 'screenshot_hides_results',
         'keyboard_and_minimum_window', 'clear_session')
 }
+
+function Assert-UpdaterTestOutput([string]$Output, [string]$Profile) {
+    if ($Output -cnotmatch '(?m)^test updater::update_policy_matches_build_configuration \.\.\. ok\r?$') { throw 'Updater policy test did not execute successfully' }
+    $developmentPassed = $Output -cmatch '(?m)^test updater::development_builds_never_update \.\.\. ok\r?$'
+    if ($Profile -ceq 'release-development' -and -not $developmentPassed) { throw 'Development refusal test did not execute successfully' }
+    if ($Profile -ceq 'release-production' -and $Output.Contains('development_builds_never_update')) { throw 'Production profile compiled the development-only test' }
+}
