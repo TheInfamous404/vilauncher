@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { isAbsolute, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -10,7 +11,7 @@ const exec = promisify(execFile)
 import { parseBenchmarks, appendBenchmarks, MAX_IMPORT_BYTES } from '../src/lib/benchmarks.ts'
 import { exportResults, canonicalJSON } from '../scripts/export-lab-results.mts'
 
-const fixture = (name) => new URL(`./fixtures/${name}.synthetic.json`, import.meta.url).pathname
+const fixture = (name) => fileURLToPath(new URL(`./fixtures/${name}.synthetic.json`, import.meta.url))
 const project = 'Belobug/VIctory-Belobug-AMD'
 const scratch = async (fn) => {
   const root = await mkdtemp(join(tmpdir(), 'vilauncher-benchmark-'))
@@ -20,6 +21,13 @@ const args = (root) => ({ analysis: fixture('analysis'), metadata: fixture('meta
 const sample = async (root) => { const a = args(root); await exportResults(a); return JSON.parse(await readFile(a.out, 'utf8')) }
 const rejectsMutation = async (mutate, pattern) => scratch(async (root) => {
   const b = await sample(root); mutate(b.runs[0]); assert.throws(() => parseBenchmarks(JSON.stringify(b), project), pattern)
+})
+
+test('fixture paths are native filesystem paths on every platform', async () => {
+  const path = fixture('analysis')
+  assert.ok(isAbsolute(path), path)
+  assert.doesNotMatch(path, /^[\\/][A-Za-z]:/, 'a URL pathname such as /D:/... is not a Windows path')
+  assert.ok((await readFile(path, 'utf8')).length > 0, 'fixture must be readable through the native path')
 })
 
 test('export real analyzer schema + worker outcomes without raw logs; hashes preserve provenance', () => scratch(async (root) => {
@@ -88,6 +96,6 @@ test('canonical worker configuration hash ignores object key order', () => {
   assert.equal(canonicalJSON({ b: { x: 2, a: 1 }, a: 3 }), canonicalJSON({ a: 3, b: { a: 1, x: 2 } }))
 })
 test('fixture matches the existing canonical analyzer independently', { skip: !process.env.GTA6_ANALYZER }, async () => {
-  const actual = await exec('python3', [process.env.GTA6_ANALYZER, new URL('./fixtures/frames.synthetic.csv', import.meta.url).pathname, '--telemetry', new URL('./fixtures/telemetry.synthetic.csv', import.meta.url).pathname, '--kind', 'synthetic', '--source-commit', '1'.repeat(40), '--scenario', 'Synthetic pipeline fixture; not gameplay'], { encoding: 'utf8' })
+  const actual = await exec('python3', [process.env.GTA6_ANALYZER, fileURLToPath(new URL('./fixtures/frames.synthetic.csv', import.meta.url)), '--telemetry', fileURLToPath(new URL('./fixtures/telemetry.synthetic.csv', import.meta.url)), '--kind', 'synthetic', '--source-commit', '1'.repeat(40), '--scenario', 'Synthetic pipeline fixture; not gameplay'], { encoding: 'utf8' })
   assert.deepEqual(JSON.parse(actual.stdout), JSON.parse(await readFile(fixture('analysis'), 'utf8')))
 })

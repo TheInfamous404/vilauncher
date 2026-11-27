@@ -4,12 +4,12 @@ import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { exportResults } from '../scripts/export-lab-results.mts'
 
 const { chromium, expect } = await import(process.env.PLAYWRIGHT_PACKAGE ? pathToFileURL(join(process.env.PLAYWRIGHT_PACKAGE, 'index.mjs')).href : '@playwright/test')
 const scratch = await mkdtemp(join(tmpdir(), 'vilauncher-browser-'))
-const fixture = (name) => new URL(`./fixtures/${name}.synthetic.json`, import.meta.url).pathname
+const fixture = (name) => fileURLToPath(new URL(`./fixtures/${name}.synthetic.json`, import.meta.url))
 const baseURL = process.env.BENCHMARK_BASE_URL ?? 'http://127.0.0.1:4173'
 const browser = await chromium.launch({ headless: true })
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
