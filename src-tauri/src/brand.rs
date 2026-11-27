@@ -9,8 +9,8 @@ pub const TEAM: &str = "VIPortLive team";
 pub const SITE: &str = "https://viportlive.com";
 pub const SITE_LABEL: &str = "viportlive.com";
 /// The launcher's own code and releases on GitHub (`owner/name`).
-pub const REPOSITORY: &str = "dazacode/vilauncher";
-pub const SOURCE_URL: &str = "https://github.com/dazacode/vilauncher";
+pub const REPOSITORY: &str = "TheInfamous404/vilauncher";
+pub const SOURCE_URL: &str = "https://github.com/TheInfamous404/vilauncher";
 /// The release download the updater looks for.
 pub const RELEASE_ASSET: &str = "VILauncher.exe";
 

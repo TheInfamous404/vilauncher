@@ -78,7 +78,7 @@ function snapshot(): Snapshot {
   return {
     version: "0.1.0",
     notice_accepted: state.notice,
-    brand: { name: "VILauncher", team: "VIPortLive team", site: "https://viportlive.com", site_label: "viportlive.com", source: "https://github.com/dazacode/vilauncher" },
+    brand: { name: "VILauncher", team: "VIPortLive team", site: "https://viportlive.com", site_label: "viportlive.com", source: "https://github.com/TheInfamous404/vilauncher" },
     list: { status: "ready", error: null, items: SAMPLE.map(project) },
     custom: [],
     selected: state.selected,
@@ -113,7 +113,7 @@ function snapshot(): Snapshot {
       log_lines: state.log.length,
       import_error: null,
     },
-    updater: { state: "current", tag: null, error: null, restart_error: null, releases: "https://github.com/dazacode/vilauncher/releases" },
+    updater: { state: "current", tag: null, error: null, restart_error: null, releases: "https://github.com/TheInfamous404/vilauncher/releases" },
     pending_move: null,
     presets: [],
     backgrounds: [],
