@@ -22,7 +22,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # pnpm/action-setup fails when its version and package.json's
       # packageManager disagree, so take packageManager's when it is set.
@@ -32,11 +32,11 @@ jobs:
           version=$(node -p "((require('./package.json').packageManager || '').match(/^pnpm@([^+]+)/) || [])[1] || '10'")
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v5
         with:
           version: ${{ steps.pnpm.outputs.version }}
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: pnpm
@@ -49,6 +49,9 @@ jobs:
 
       - name: Install packages
         run: pnpm install --frozen-lockfile
+
+      - name: Test agent CLI
+        run: node --test scripts/vilauncher-agent.test.mjs
 
       - name: Type-check the UI
         run: pnpm exec tsc -b
@@ -88,14 +91,14 @@ jobs:
         run: sha256sum src-tauri/target/release/VILauncher.exe src-tauri/target/release/bundle/nsis/*.exe
 
       - name: Upload VILauncher.exe
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: VILauncher.exe
           path: src-tauri/target/release/VILauncher.exe
           if-no-files-found: error
 
       - name: Upload the installer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: VILauncher-setup
           path: src-tauri/target/release/bundle/nsis/*.exe
@@ -109,12 +112,12 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: VILauncher.exe
           path: release/exe
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: VILauncher-setup
           path: release/installer

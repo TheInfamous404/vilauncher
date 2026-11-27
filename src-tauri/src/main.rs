@@ -83,7 +83,7 @@ fn main() {
     if let Some(at) = std::env::args().position(|a| a == "--fix") {
         let Some(repo) = std::env::args().nth(at + 1) else {
             eprintln!("--fix needs a repo");
-            return;
+            std::process::exit(2);
         };
         if let Err(reason) = fix_allowed() {
             eprintln!("refused: {reason}");
@@ -98,7 +98,7 @@ fn main() {
         }
         if let Err(error) = app.act(Action::Fix { repo }) {
             eprintln!("could not start the fix: {error}");
-            return;
+            std::process::exit(3);
         }
         loop {
             let _ = app.snapshot();
@@ -108,6 +108,10 @@ fn main() {
                 settings_store::save(&app.saved, &mut String::new());
                 println!("STAGE: {stage}");
                 println!("{}", app.log_from(0).lines.join("\n"));
+                // Keep the headless result consistent with the GUI job outcome.
+                if stage.to_ascii_lowercase().contains("fail") {
+                    std::process::exit(3);
+                }
                 return;
             }
             std::thread::sleep(std::time::Duration::from_millis(200));

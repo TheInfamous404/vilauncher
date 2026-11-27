@@ -119,6 +119,18 @@ Each step prints PASS or FAIL with its timing; a failing step shows the last 40 
 
 `scripts/vilauncher-agent.mjs` (run with `pnpm agent <command>`) lets an AI agent look at the launcher's projects and builds, read the logs, run the launcher's own Fix and verify, and turn an agent's fix into a patch you review first. Read-only commands always work. Anything that changes files needs the **AI agent access** setting turned on in the launcher, and `--yes` on the command. Run `pnpm agent help` for the list and the safety rules.
 
+### Devbox handoff (fork)
+
+On the Windows validation PC, from a checkout of this launcher:
+
+```powershell
+pnpm agent status --json
+pnpm agent manifest trustno1-coder/VIctory-NVIDIA --json
+pnpm agent log trustno1-coder/VIctory-NVIDIA --json
+```
+
+The manifest records the full checkout SHA, whether Git reports local changes, the recorded build commit, and observed executable and root Cargo.lock SHA-256 digests. Save the JSON alongside your validation notes and transfer it to your Linux devbox using your existing trusted workflow. The manifest is a snapshot, not a reproducible-build attestation: a build marker can be stale, a dirty tree may have been used, and the current lockfile may differ from the build input. Review any logs before transferring them. The CLI runs where the Windows launcher data resides; it does not connect to devbox or execute remote commands.
+
 Optional: the REA MCP server (`npx rea-agents@6.10.1 mcp`, MIT, from [morluto/rea](https://github.com/morluto/rea)) gives an agent reverse-engineering tools. Its native analysis needs Hopper, Ghidra, IDA or Kuna installed by you. Only point it at builds you are allowed to analyse. VILauncher does not bundle REA.
 
 ## Contributing

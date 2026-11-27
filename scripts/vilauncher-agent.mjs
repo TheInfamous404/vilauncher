@@ -11,6 +11,7 @@
 //   status                              launcher folders, agent access, tools, free space, projects and builds
 //   projects                            the projects saved in settings.json (the VIPortLive list is GUI-only)
 //   log <repo>                          the last job's output for a project (logs\<slug>.log), redacted
+//   manifest <owner/repo>               current checkout and installed-build evidence (read-only, --json)
 //   patch-status <repo>                 git status and diff stat of repos\<slug>
 //   patch-export <repo> --out <file>    write repos\<slug>'s diff (vs the built commit) to a new file
 //   fix <repo> --yes                    run the launcher's Fix and verify (agent access on, --yes)
@@ -44,7 +45,8 @@
 
 import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFile, readdir, stat, statfs, writeFile } from "node:fs/promises";
+import { readFile, readdir, realpath, stat, statfs, writeFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -280,9 +282,13 @@ async function projectStatus(wsPath, entry) {
   const { repoDir, targetDir, previousDir } = layoutOf(wsPath, entry.slug);
   const clone = await exists(join(repoDir, ".git"));
   let head = null;
+  let headFull = null;
   if (clone) {
-    const result = await git(["rev-parse", "--short", "HEAD"], repoDir);
-    if (result.ok) head = result.stdout.trim();
+    const result = await git(["rev-parse", "HEAD"], repoDir);
+    if (result.ok && /^[0-9a-f]{40}$/.test(result.stdout.trim())) {
+      headFull = result.stdout.trim();
+      head = headFull.slice(0, 7);
+    }
   }
   return {
     repo: entry.repo,
@@ -290,6 +296,7 @@ async function projectStatus(wsPath, entry) {
     source: entry.sources.join("+"),
     clone,
     head,
+    head_full: headFull,
     installed: await isInstalled(repoDir, targetDir),
     built_from: await readBuilt(targetDir),
     previous: await isDir(previousDir),
@@ -363,7 +370,7 @@ async function cmdStatus() {
   const repos = await knownRepos(settings, wsExists ? ws.path : null);
   const projects = [];
   for (const entry of repos) {
-    projects.push(wsExists ? await projectStatus(ws.path, entry) : { repo: entry.repo, slug: entry.slug, source: entry.sources.join("+"), clone: false, head: null, installed: false, built_from: null, previous: false });
+    projects.push(wsExists ? await projectStatus(ws.path, entry) : { repo: entry.repo, slug: entry.slug, source: entry.sources.join("+"), clone: false, head: null, head_full: null, installed: false, built_from: null, previous: false });
   }
   const accessOn = accessProblem(settings) === null;
   const data = {
@@ -438,6 +445,99 @@ async function cmdLog(args) {
   const text = redact(await readFile(file, "utf8"));
   const data = { ok: true, repo, found: true, log: text };
   return { data: redactData(data), lines: [`Last job output for ${repo} (logs\\${slug}.log):`, ...text.split(/\r?\n/)] };
+}
+
+// Only hash regular files that resolve inside the expected project directory.
+// A missing or unsafe path is unavailable, not proof that a build is absent.
+async function containedFile(root, candidate) {
+  try {
+    const parent = await realpath(root);
+    const file = await realpath(candidate);
+    if (!isInside(parent, file) || !(await stat(file)).isFile()) return null;
+    return file;
+  } catch {
+    return null;
+  }
+}
+
+async function sha256File(root, candidate) {
+  const file = await containedFile(root, candidate);
+  if (!file) return null;
+  try {
+    const before = await stat(file);
+    const hash = createHash("sha256");
+    for await (const chunk of createReadStream(file)) hash.update(chunk);
+    const after = await stat(file);
+    if (before.size !== after.size || before.mtimeMs !== after.mtimeMs) return null;
+    return { sha256: hash.digest("hex"), bytes: after.size };
+  } catch {
+    return null;
+  }
+}
+
+async function cmdManifest(args) {
+  const repo = checkRepo(args[0]);
+  if (!OWNER_NAME.test(repo)) throw usage("manifest needs owner/name, not a clone URL");
+  const folders = launcherFolders();
+  const settings = await loadSettings(folders);
+  const ws = await requireWorkspaceDir(settings, folders);
+  const slug = slugOf(repo);
+  const { repoDir, targetDir } = layoutOf(ws, slug);
+  const root = await realpath(ws);
+  // Reject project-directory junctions/symlinks pointing outside their intended trees.
+  for (const [base, project] of [[join(ws, "repos"), repoDir], [join(ws, "target"), targetDir]]) {
+    if (await exists(project)) {
+      const baseReal = await realpath(base);
+      const projectReal = await realpath(project);
+      if (!isInside(root, baseReal) || !isInside(baseReal, projectReal) || projectReal === baseReal)
+        throw refused("project directory resolves outside its expected workspace tree");
+    }
+  }
+  const clone = await exists(join(repoDir, ".git"));
+  let head = null, dirty = null;
+  if (clone) {
+    const result = await git(["rev-parse", "HEAD"], repoDir);
+    if (result.ok && /^[0-9a-f]{40}$/.test(result.stdout.trim())) head = result.stdout.trim();
+    const status = await git(["--no-optional-locks", "status", "--porcelain=v1", "--untracked-files=normal"], repoDir);
+    if (status.ok) dirty = Boolean(status.stdout.trim());
+  }
+  const builtMarker = await containedFile(targetDir, join(targetDir, "built-from.txt"));
+  const built = builtMarker ? await readBuilt(targetDir) : null;
+  const builtCommit = built && /^[0-9a-f]{40}$/.test(built) ? built : null;
+  const lock = await sha256File(repoDir, join(repoDir, "Cargo.lock"));
+  let candidate = null;
+  const recordPath = join(targetDir, "mandyhub-rust.json");
+  const record = await containedFile(targetDir, recordPath);
+  if (record) {
+    try {
+      const install = JSON.parse(await readFile(record, "utf8"));
+      if (typeof install.executable === "string" && /\.exe$/i.test(install.executable))
+        candidate = resolve(targetDir, install.executable);
+    } catch { /* invalid record: do not guess */ }
+  } else if (!(await exists(recordPath))) {
+    const profile = await readCargoProfile(repoDir);
+    candidate = join(targetDir, profile, "victory.exe");
+  }
+  const executable = candidate ? await sha256File(targetDir, candidate) : null;
+  const data = {
+    ok: true, schema_version: 1, captured_at: new Date().toISOString(), repo, slug,
+    checkout: { present: clone, head, dirty, root_cargo_lock: lock },
+    build: { recorded_commit: builtCommit, executable, checkout_matches_recorded_commit: head && builtCommit ? head === builtCommit : null },
+    notes: [
+      "Read-only observation, not signed build provenance or a malware assessment.",
+      "The build marker records a commit, not proof that the build used a clean tree or the current lockfile.",
+      "Executable and root Cargo.lock digests describe files observed now; null means unavailable. Nested workspaces may need separate inspection.",
+      "A matching commit does not establish that an executable was built from that exact source."
+    ]
+  };
+  return { data: redactData(data), lines: [
+    `${repo} manifest (schema 1)`,
+    `Checkout: ${head ?? "unknown"} | dirty: ${dirty ?? "unknown"}`,
+    `Recorded build: ${builtCommit ?? "unknown"}`,
+    `Executable SHA-256: ${executable?.sha256 ?? "unavailable"}`,
+    `Root Cargo.lock SHA-256: ${lock?.sha256 ?? "unavailable"}`,
+    ...data.notes.map(note => `Note: ${note}`)
+  ] };
 }
 
 async function cmdPatchStatus(args) {
@@ -725,6 +825,7 @@ function helpData() {
       { name: "status", args: "", needs: "nothing" },
       { name: "projects", args: "", needs: "nothing" },
       { name: "log", args: "<repo>", needs: "nothing" },
+      { name: "manifest", args: "<owner/repo>", needs: "nothing (read-only)" },
       { name: "patch-status", args: "<repo>", needs: "nothing" },
       { name: "patch-export", args: "<repo> --out <file>", needs: "nothing (writes only the new --out file)" },
       { name: "fix", args: "<repo> --yes", needs: "agent access on, and --yes" },
@@ -763,6 +864,7 @@ const HANDLERS = {
   status: { args: 0, run: cmdStatus },
   projects: { args: 0, run: cmdProjects },
   log: { args: 1, run: (args) => cmdLog(args) },
+  manifest: { args: 1, run: cmdManifest },
   "patch-status": { args: 1, run: (args) => cmdPatchStatus(args) },
   "patch-export": { args: 1, run: cmdPatchExport, out: true },
   fix: { args: 1, run: cmdFix, yes: true },
