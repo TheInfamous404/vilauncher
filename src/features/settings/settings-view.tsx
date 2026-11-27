@@ -135,13 +135,13 @@ export function SettingsView() {
 
         <Group title="Updates">
           <Row
-            label={u.state === "available" ? `${u.tag} is available` : u.state === "downloaded" ? "The update is ready" : u.state === "checking" ? "Checking for updates…" : u.state === "downloading" ? "Downloading and verifying…" : u.state === "failed" ? "The update check failed" : "You're up to date"}
+            label={u.state === "disabled" ? "Updates are off in this development build" : u.state === "available" ? `${u.tag} is available` : u.state === "downloaded" ? "The update is ready" : u.state === "checking" ? "Checking for updates…" : u.state === "downloading" ? "Downloading and verifying…" : u.state === "failed" ? "The update check failed" : "You're up to date"}
             hint={u.restart_error ?? u.error ?? `Version ${snap.version}`}
           >
             {u.state === "available" && <Button size="sm" variant="primary" disabled={busy} onClick={() => void run({ type: "download_update" })}>Update and restart</Button>}
             {u.state === "downloaded" && <Button size="sm" variant="primary" disabled={busy} onClick={() => void run({ type: "restart_to_update" })}>Restart now</Button>}
             {(u.state === "checking" || u.state === "downloading") && <Spinner />}
-            {!["available", "downloaded", "checking", "downloading"].includes(u.state) && <Button size="sm" onClick={() => void run({ type: "check_update" })}>Check now</Button>}
+            {!["available", "downloaded", "checking", "downloading", "disabled"].includes(u.state) && <Button size="sm" onClick={() => void run({ type: "check_update" })}>Check now</Button>}
             <Button size="sm" variant="ghost" onClick={() => void openUrl(u.releases)}>Release notes</Button>
           </Row>
           <Row label="Warn before updating a project" hint="Shows what an update replaces, and that the previous build can be restored once.">

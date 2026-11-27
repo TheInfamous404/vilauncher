@@ -137,7 +137,8 @@ export interface Snapshot {
     import_error: string | null
   }
   updater: {
-    state: "idle" | "checking" | "current" | "available" | "downloading" | "downloaded" | "failed"
+    /** "disabled": a development build, which never checks for or installs launcher updates. */
+    state: "idle" | "checking" | "current" | "available" | "downloading" | "downloaded" | "failed" | "disabled"
     tag: string | null
     error: string | null
     restart_error: string | null

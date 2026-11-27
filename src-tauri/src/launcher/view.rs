@@ -161,7 +161,8 @@ struct JobView {
 
 #[derive(Serialize)]
 struct UpdaterView {
-    /// "idle", "checking", "current", "available", "downloading", "downloaded" or "failed".
+    /// "idle", "checking", "current", "available", "downloading", "downloaded", "failed" or
+    /// "disabled" (a development build, which never updates itself).
     state: &'static str,
     tag: Option<String>,
     error: Option<String>,
@@ -309,6 +310,7 @@ impl App {
             UpdaterState::Downloading => ("downloading", None, None),
             UpdaterState::Downloaded(_) => ("downloaded", None, None),
             UpdaterState::Failed(error) => ("failed", None, Some(error.clone())),
+            UpdaterState::Disabled => ("disabled", None, None),
         };
         UpdaterView {
             state,

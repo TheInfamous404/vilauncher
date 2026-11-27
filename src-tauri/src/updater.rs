@@ -11,6 +11,12 @@ use crate::brand::{RELEASE_ASSET as ASSET, REPOSITORY};
 pub const RELEASES: &str = "https://github.com/TheInfamous404/vilauncher/releases";
 const MAX_BYTES: u64 = 64 * 1024 * 1024;
 
+/// Development builds never check for, download or install launcher updates: debug builds, and
+/// release builds made with the `dev-build` feature (for example native validation builds).
+/// Release builds without that feature keep the normal updater.
+pub const UPDATES_ENABLED: bool = !cfg!(any(debug_assertions, feature = "dev-build"));
+pub const DISABLED_MESSAGE: &str = "Updates are off in this development build.";
+
 #[derive(Deserialize)]
 pub struct Release {
     pub tag_name: String,
@@ -40,6 +46,8 @@ pub enum State {
     Downloading,
     Downloaded(DownloadedUpdate),
     Failed(String),
+    /// A development build: see [`UPDATES_ENABLED`].
+    Disabled,
 }
 
 #[derive(Default)]
@@ -67,10 +75,20 @@ impl Updater {
     pub fn check(&mut self, ctx: &Ctx) {
         self.restart_requested = false;
         self.restart_error = None;
+        if !UPDATES_ENABLED {
+            self.result = None;
+            self.state = State::Disabled;
+            return;
+        }
         self.start(ctx, State::Checking, check_release);
     }
 
     pub fn download(&mut self, ctx: &Ctx) {
+        if !UPDATES_ENABLED {
+            self.result = None;
+            self.state = State::Disabled;
+            return;
+        }
         let State::Available(release) = std::mem::take(&mut self.state) else {
             return;
         };
@@ -186,6 +204,9 @@ fn download_release(release: &Release) -> Result<DownloadedUpdate, String> {
 }
 
 pub fn restart_with(update: &DownloadedUpdate) -> Result<(), String> {
+    if !UPDATES_ENABLED {
+        return Err(DISABLED_MESSAGE.into());
+    }
     let executable = std::env::current_exe().map_err(|error| error.to_string())?;
     let staged = executable.with_extension(format!("vilauncher-{}.tmp", std::process::id()));
     let backup = executable.with_extension("vilauncher-previous.exe");
@@ -278,4 +299,31 @@ fn rejects_changed_or_truncated_downloads() {
     assert!(matches_asset(b"abc", 3, known));
     assert!(!matches_asset(b"abd", 3, known));
     assert!(!matches_asset(b"abc", 4, known));
+}
+
+#[cfg(test)]
+#[test]
+fn development_builds_never_update() {
+    // `cargo test` builds with debug assertions, so this is a development build.
+    if UPDATES_ENABLED {
+        return;
+    }
+    let ctx = Ctx::new(|| {});
+    let mut updater = Updater::default();
+    updater.check(&ctx);
+    assert!(matches!(updater.state, State::Disabled));
+    assert!(updater.result.is_none());
+    updater.state = State::Available(Release {
+        tag_name: "v9.9.9".into(),
+        assets: Vec::new(),
+    });
+    updater.download(&ctx);
+    assert!(matches!(updater.state, State::Disabled));
+    assert!(updater.result.is_none());
+    let update = DownloadedUpdate {
+        path: std::env::temp_dir().join("vilauncher-update-never-used.exe"),
+        size: 0,
+        digest: String::new(),
+    };
+    assert_eq!(restart_with(&update), Err(DISABLED_MESSAGE.to_string()));
 }

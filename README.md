@@ -97,7 +97,11 @@ Needs Node.js 22, pnpm 10 and Rust stable. The UI also runs in a plain browser w
 pnpm install
 pnpm tauri dev     # run with hot reload
 pnpm tauri build   # release build
+pnpm tauri build --features dev-build   # development release build: no launcher updates
 ```
+
+Debug builds (`pnpm tauri dev`) and builds with the `dev-build` feature never check for, download or install
+VILauncher updates; Settings shows "Updates are off in this development build". Normal release builds keep the updater.
 
 Output:
 
