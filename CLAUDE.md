@@ -4,7 +4,7 @@
 
 Run the same checks as CI, locally, before you say a change works:
 
-- `pnpm ci:check` runs typecheck, vite build and `cargo test --locked`, stopping at the first failure.
+- `pnpm ci:check` runs install, the agent CLI tests, typecheck, vite build, the benchmark import/export tests and `cargo test --locked`, stopping at the first failure.
 - `node scripts/ci.mjs --only typecheck,vite,test --json` runs a subset and writes `.ci/last-run.json`.
 - `node scripts/ci.mjs --tauri --keep-going` also builds the installer, and runs every step.
 

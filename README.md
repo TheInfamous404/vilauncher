@@ -107,7 +107,7 @@ Output:
 ### Check the build like CI
 
 ```powershell
-pnpm ci:check                                  # install, typecheck, vite build, cargo test
+pnpm ci:check                                  # install, agent CLI tests, typecheck, vite build, benchmark tests, cargo test
 node scripts/ci.mjs --only typecheck,test      # run a subset
 node scripts/ci.mjs --tauri --keep-going       # also build the installer, run every step
 node scripts/ci.mjs --json                     # also write .ci/last-run.json

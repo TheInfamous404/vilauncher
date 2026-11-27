@@ -4,7 +4,7 @@
 // for any step that failed. ANSI colour codes are stripped.
 //
 // Usage:
-//   node scripts/ci.mjs                      run install, typecheck, vite, benchmarks, test
+//   node scripts/ci.mjs                      run install, agent, typecheck, vite, benchmarks, test
 //   node scripts/ci.mjs --only typecheck,test
 //   node scripts/ci.mjs --tauri              also run the installer build
 //   node scripts/ci.mjs --keep-going         run every step even after a failure
@@ -24,6 +24,7 @@ const ANSI = /\u001b\[[0-?]*[ -/]*[@-~]|\u001b\][^\u0007]*(\u0007|\u001b\\)/g;
 // Order matters: this is the order CI runs them in.
 const STEPS = [
   { id: "install", name: "install", cmd: "pnpm install --frozen-lockfile", cwd: ROOT, optional: false },
+  { id: "agent", name: "agent CLI tests", cmd: "node --test scripts/vilauncher-agent.test.mjs", cwd: ROOT, optional: false },
   { id: "typecheck", name: "typecheck", cmd: "pnpm typecheck", cwd: ROOT, optional: false },
   { id: "vite", name: "vite build", cmd: "pnpm exec vite build", cwd: ROOT, optional: false },
   { id: "benchmarks", name: "benchmark import/export", cmd: "pnpm test:benchmarks", cwd: ROOT, optional: false },

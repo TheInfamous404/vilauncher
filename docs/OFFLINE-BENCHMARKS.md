@@ -1,7 +1,9 @@
 # Offline benchmark integration
 
-This local development increment adds a **Benchmarks** tab to VILauncher 1.0.2
-at source baseline `d73f9856a07aa20ea6e791b3fbce44a3ffc94465`. It reuses the
+This local development increment adds a **Benchmarks** tab to VILauncher 1.0.4
+(tag `v1.0.4`, `d06d0f8aea364244aaa127e1b6d394bacb28e034`). It was first written
+against 1.0.2 (`d73f9856a07aa20ea6e791b3fbce44a3ffc94465`) and carried forward
+unchanged apart from the Windows fixture-path fix below. It reuses the
 project library, accessible tabs, buttons, cards and Screenshot mode. It adds
 no Rust commands, settings fields, network endpoint, runtime dependency or
 execution permission. The existing restricted Windows worker remains the
@@ -123,7 +125,7 @@ policy. The two assessed P1 vulnerabilities are documented on the separate
 ```sh
 pnpm typecheck
 pnpm test:benchmarks
-node scripts/ci.mjs --only typecheck,vite,benchmarks --json
+node scripts/ci.mjs --only agent,typecheck,vite,benchmarks --json
 # Independently compare the fixture against the existing canonical analyzer:
 GTA6_ANALYZER=/path/to/cool_fox/scripts/lab/analyze.py pnpm test:benchmarks
 ```
@@ -132,6 +134,10 @@ GTA6_ANALYZER=/path/to/cool_fox/scripts/lab/analyze.py pnpm test:benchmarks
 the same. Full upstream CI still requires Rust and Windows build prerequisites.
 The optional canonical-analyzer test skips if `GTA6_ANALYZER` is not set; the
 standalone export/schema tests do not depend on another checkout.
+
+Tests build fixture paths with `fileURLToPath(new URL(...))`. A URL's `pathname`
+(`/D:/...`) is not a Windows path: Node resolves it as `D:\D:\...`, which broke
+the benchmark tests on Windows. A regression test checks the fixture path form.
 
 Browser acceptance uses external Playwright test tooling (not an app dependency)
 and an already running Vite server:
