@@ -54,11 +54,14 @@ jobs:
         run: node --test scripts/vilauncher-agent.test.mjs
 
       - name: Type-check the UI
-        run: pnpm exec tsc -b
+        run: pnpm typecheck
 
       # The Rust crate embeds dist/ at compile time, so the UI is built before the tests.
       - name: Build the UI
         run: pnpm exec vite build
+
+      - name: Test benchmark import and export
+        run: pnpm test:benchmarks
 
       - name: Test the launcher
         working-directory: src-tauri

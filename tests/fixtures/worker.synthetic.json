@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "run_id": "synthetic-build-001",
+  "action": "build",
+  "requested_source_commit": "1111111111111111111111111111111111111111",
+  "source_commit": "1111111111111111111111111111111111111111",
+  "status": "passed",
+  "started_utc": "2026-01-01T00:00:00Z",
+  "finished_utc": "2026-01-01T00:00:01Z",
+  "worker_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "supervisor_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+  "protocol_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+  "configuration": {
+    "build_jobs": 4,
+    "job_memory_limit_bytes": 25769803776,
+    "timeout_seconds": 1800,
+    "system_headroom_floor_bytes": 2147483648,
+    "log_limit_bytes_per_stream": 16777216,
+    "gameplay_enabled": false
+  },
+  "steps": [
+    {
+      "name": "build",
+      "exit_code": 0,
+      "duration_seconds": 1,
+      "stop_reason": "exited",
+      "peak_job_memory_bytes": 1073741824
+    }
+  ],
+  "rustc": "rustc synthetic\nhost: synthetic",
+  "cargo": "cargo synthetic",
+  "os": "Synthetic Windows fixture",
+  "adapters": [
+    {
+      "Name": "Synthetic GPU",
+      "DriverVersion": "synthetic-driver-1"
+    }
+  ],
+  "installed_physical_bytes": 34359738368,
+  "executable_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+  "private_log": "SYNTHETIC_PRIVATE_LOG_MUST_NOT_EXPORT"
+}

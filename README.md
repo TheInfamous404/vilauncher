@@ -169,3 +169,7 @@ The full text is in [LEGAL.md](LEGAL.md). The app shows it on first start and as
 ## License
 
 GPL-3.0-or-later. See [LICENSE](LICENSE). Third-party components keep their own licenses.
+
+## Offline benchmark integration (local development increment)
+
+The project library now includes a read-only **Benchmarks** tab for local worker/analyzer exports. Community FPS stays separate. See [the workflow and evidence limits](docs/OFFLINE-BENCHMARKS.md). Builds and tests remain the responsibility of the restricted Windows worker.

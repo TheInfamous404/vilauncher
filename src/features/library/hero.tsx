@@ -73,11 +73,11 @@ export function Hero({ project: p }: { project: Project }) {
   )
 }
 
-/** What the tracker measured, as a line of type: only what is known. */
+/** What the community tracker reports, as a line of type: only what is known. */
 function Stats({ project: p }: { project: Project }) {
   const f = fps(p)
   const stats: { value: string; label: string; tip?: string }[] = []
-  if (f != null) stats.push({ value: `${f} fps`, label: "Average" })
+  if (f != null) stats.push({ value: `${f} fps`, label: "Community-reported FPS", tip: "PortWatch / VIPortLive community reports; separate from locally imported benchmark evidence." })
   if (p.render != null && (p.render > 0 || f != null))
     stats.push({ value: `${Math.round(p.render * 100)}%`, label: "Picture accuracy", tip: "How close the picture is to the console version, as rated on VIPortLive." })
   if (p.gpu.length) stats.push({ value: gpuText(p.gpu), label: "Made for" })

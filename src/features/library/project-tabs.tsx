@@ -3,6 +3,7 @@ import { useRef } from "react"
 import { useStore, type ProjectTab } from "@/lib/store"
 import type { Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { BenchmarksTab } from "./benchmarks-tab"
 import { ActivityTab } from "./activity-tab"
 import { GraphicsTab } from "./graphics-tab"
 import { LaunchTab } from "./launch-tab"
@@ -15,6 +16,7 @@ const TABS: { id: ProjectTab; label: string }[] = [
   { id: "launch", label: "Launch options" },
   { id: "notes", label: "Notes" },
   { id: "activity", label: "Activity" },
+  { id: "benchmarks", label: "Benchmarks" },
 ]
 
 const tabId = (id: ProjectTab) => `project-tab-${id}`
@@ -26,7 +28,7 @@ export function ProjectTabs({ project }: { project: Project }) {
   const running = useStore((s) => s.snap?.job.running)
   const screenshot = useStore((s) => s.screenshot)
   const listRef = useRef<HTMLDivElement>(null)
-  const hidden = screenshot && (tab === "launch" || tab === "notes" || tab === "activity")
+  const hidden = screenshot && (tab === "launch" || tab === "notes" || tab === "activity" || tab === "benchmarks")
   // Arrow keys move between tabs and open them (the WAI-ARIA tabs pattern, automatic activation).
   const onKey = (e: React.KeyboardEvent) => {
     const i = TABS.findIndex((t) => t.id === tab)
@@ -39,7 +41,7 @@ export function ProjectTabs({ project }: { project: Project }) {
   }
   return (
     <div className="max-w-[1280px] px-10 pb-16">
-      <div ref={listRef} role="tablist" aria-label="Project" onKeyDown={onKey} className="flex gap-8 border-b border-line">
+      <div ref={listRef} role="tablist" aria-label="Project" onKeyDown={onKey} className="flex flex-wrap gap-x-8 border-b border-line">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -81,6 +83,8 @@ export function ProjectTabs({ project }: { project: Project }) {
           <LaunchTab project={project} />
         ) : tab === "notes" ? (
           <NotesTab project={project} />
+        ) : tab === "benchmarks" ? (
+          <BenchmarksTab project={project} />
         ) : (
           <ActivityTab project={project} />
         )}

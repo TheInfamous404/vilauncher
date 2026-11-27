@@ -1,0 +1,14 @@
+{
+  "run_id": "synthetic-pipeline-001",
+  "project_repo": "Belobug/VIctory-Belobug-AMD",
+  "hardware": {
+    "os": "Synthetic Windows fixture",
+    "cpu": "Synthetic CPU",
+    "gpu": "Synthetic GPU",
+    "driver": "synthetic-driver-1",
+    "ram_bytes": 34359738368,
+    "vram_bytes": 12884901888
+  },
+  "telemetry": { "method": "Synthetic CSV fixture; not a hardware capture", "interval_ms": 1000 },
+  "outcomes": { "crash": "unverified", "driver_reset": "unverified", "mission_progression": "unverified", "extended_session": "unverified" }
+}

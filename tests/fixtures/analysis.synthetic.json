@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "evidence_kind": "synthetic",
+  "source_commit": "1111111111111111111111111111111111111111",
+  "scenario": "Synthetic pipeline fixture; not gameplay",
+  "rendering_correctness": "unverified",
+  "frames": 4,
+  "duration_seconds": 0.185,
+  "average_fps": 21.62162162162162,
+  "frame_time_ms": {
+    "mean": 46.25,
+    "p50": 25.0,
+    "p95": 110.0,
+    "p99": 110.0,
+    "max": 110.0
+  },
+  "frames_over_30fps_budget": 1,
+  "frames_over_100ms": 1,
+  "peak_process_private_bytes": 2147483648.0,
+  "peak_dedicated_gpu_bytes": 536870912.0,
+  "minimum_system_available_bytes": 3221225472.0,
+  "telemetry_sample_counts": {
+    "process_private_bytes": 2,
+    "dedicated_gpu_bytes": 1,
+    "system_available_bytes": 2
+  },
+  "screening_checks": {
+    "gameplay": false,
+    "rendering_correctness": null,
+    "at_least_ten_minutes": false,
+    "p99_within_30fps_budget": false,
+    "no_frame_over_100ms": false,
+    "private_memory_within_24gib_guard": true,
+    "dedicated_memory_within_10gib": true,
+    "system_available_at_least_2gib": true
+  },
+  "screening_pass": false,
+  "target_accepted": false,
+  "acceptance_requires": [
+    "matched scenario and configuration",
+    "telemetry coverage review",
+    "crash and driver-event review",
+    "mission progression review",
+    "rendering correctness evidence",
+    "extended-session evidence"
+  ]
+}
