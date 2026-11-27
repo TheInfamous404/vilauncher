@@ -4,9 +4,13 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-ff4fa8"></a>
-  <a href="https://github.com/dazacode/vilauncher/actions/workflows/build.yml"><img alt="Build" src="https://github.com/dazacode/vilauncher/actions/workflows/build.yml/badge.svg"></a>
-  <a href="https://github.com/dazacode/vilauncher/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dazacode/vilauncher?color=ff4fa8&cacheSeconds=300"></a>
+  <a href="https://github.com/TheInfamous404/vilauncher/actions/workflows/build.yml"><img alt="Build" src="https://github.com/TheInfamous404/vilauncher/actions/workflows/build.yml/badge.svg"></a>
+  <a href="https://github.com/TheInfamous404/vilauncher/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/TheInfamous404/vilauncher?color=ff4fa8&cacheSeconds=300"></a>
 </p>
+
+# VILauncher — TheInfamous404 fork
+
+Independently maintained fork of [VIPortLive's VILauncher](https://github.com/dazacode/vilauncher). Fork releases and updates come from this repository; this fork is not an official VIPortLive release. See [CHANGELOG.md](CHANGELOG.md) for fork-specific changes.
 
 A Windows launcher for community game projects. It lists projects from [VIPortLive](https://viportlive.com), downloads and builds them with Git and Cargo, and starts them with **your own copy of the game files**.
 
@@ -32,7 +36,7 @@ Mandyhub's settings and installed projects are carried over on first start, so n
 - keeps the copyright and license notices and credits Mandyhub and VILauncher's authors,
 - marks clearly what you changed.
 
-**You can't take it closed-source.** A modified version you distribute must be released under the same license. That is the rule the GPL sets, not a courtesy we are asking for.
+**Distribution and private development.** GPL-covered modifications may be kept private for personal use. If you distribute a modified version, comply with the GPL, including its corresponding-source and notice requirements.
 
 **The projects are not ours.** VILauncher manages projects made by other people. It does not review, certify or vouch for their code. Read what you run.
 
@@ -40,15 +44,15 @@ Mandyhub's settings and installed projects are carried over on first start, so n
 
 ## What's new
 
-The newest release, its notes and its downloads are always at [Releases](https://github.com/dazacode/vilauncher/releases/latest). The badges above update themselves: the release badge shows the newest version, and the build badge shows whether the `main` branch builds.
+The newest release, its notes and its downloads are always at [Releases](https://github.com/TheInfamous404/vilauncher/releases/latest). The badges above update themselves: the release badge shows the newest version, and the build badge shows whether the `main` branch builds.
 
 ## Download
 
-Get `VILauncher.exe` (portable) or the installer from [Releases](https://github.com/dazacode/vilauncher/releases/latest). The launcher checks for its own updates at start and replaces itself after verifying the download's SHA-256 digest.
+Get `VILauncher.exe` (portable) or the installer from [Releases](https://github.com/TheInfamous404/vilauncher/releases/latest). The launcher checks for its own updates at start and replaces itself after verifying the download's SHA-256 digest.
 
 ### Antivirus flags
 
-A signed release verifies with `Get-AuthenticodeSignature` (signer: VIPortLive team) and a SHA-256 digest on the release page; while a release is unsigned, compare its SHA-256 instead. Machine-learning engines such as Trapmine still flag fresh builds now and then. Why, and how to report it: [docs/FALSE-POSITIVES.md](docs/FALSE-POSITIVES.md).
+Check the Authenticode status and publisher with `Get-AuthenticodeSignature`, and compare the SHA-256 digest on the release page. Fork builds may be unsigned; a matching digest checks integrity, not publisher identity or safety. Machine-learning engines such as Trapmine still flag fresh builds now and then. Why, and how to report it: [docs/FALSE-POSITIVES.md](docs/FALSE-POSITIVES.md).
 
 ## Features
 
@@ -159,6 +163,7 @@ The full text is in [LEGAL.md](LEGAL.md). The app shows it on first start and as
 
 ## Credits
 
+- TheInfamous404: independent fork maintenance and fork-specific modifications documented in [CHANGELOG.md](CHANGELOG.md)
 - Forked from [Mandyhub](https://github.com/TheGameOnAddict/mandyhub-sinkfinger) by Zettrox, and the Mandyhub contributors
 - Launcher redesign by ellion369
 - Save picker, checkpoints, presets and build tracking by TheGameOnAddict
