@@ -113,7 +113,7 @@ function snapshot(): Snapshot {
       log_lines: state.log.length,
       import_error: null,
     },
-    updater: { state: "current", tag: null, error: null, restart_error: null, releases: "https://github.com/TheInfamous404/vilauncher/releases" },
+    updater: { state: "disabled", tag: null, error: null, restart_error: null, releases: "https://github.com/TheInfamous404/vilauncher/releases" },
     pending_move: null,
     presets: [],
     backgrounds: [],

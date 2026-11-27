@@ -303,11 +303,17 @@ fn rejects_changed_or_truncated_downloads() {
 
 #[cfg(test)]
 #[test]
+fn update_policy_matches_build_configuration() {
+    #[cfg(any(debug_assertions, feature = "dev-build"))]
+    assert!(!UPDATES_ENABLED);
+    #[cfg(not(any(debug_assertions, feature = "dev-build")))]
+    assert!(UPDATES_ENABLED);
+}
+
+#[cfg(all(test, any(debug_assertions, feature = "dev-build")))]
+#[test]
 fn development_builds_never_update() {
-    // `cargo test` builds with debug assertions, so this is a development build.
-    if UPDATES_ENABLED {
-        return;
-    }
+    // Also runs in release tests with dev-build, rather than silently skipping.
     let ctx = Ctx::new(|| {});
     let mut updater = Updater::default();
     updater.check(&ctx);

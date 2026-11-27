@@ -98,10 +98,13 @@ pnpm install
 pnpm tauri dev     # run with hot reload
 pnpm tauri build   # release build
 pnpm tauri build --features dev-build   # development release build: no launcher updates
+pnpm tauri:dev-build   # same feature through the development overlay; no installer
 ```
 
 Debug builds (`pnpm tauri dev`) and builds with the `dev-build` feature never check for, download or install
 VILauncher updates; Settings shows "Updates are off in this development build". Normal release builds keep the updater.
+The development overlay is opt-in; `pnpm tauri build` still makes a production build.
+For isolated, owner-run offline Windows acceptance, see [the Windows GUI guide](docs/WINDOWS-GUI-ACCEPTANCE.md).
 
 Output:
 

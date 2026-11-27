@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "kind": "gta6-benchmark-results",
+  "runs": [
+    {
+      "run_id": "synthetic-pipeline-001",
+      "project_repo": "local://gta6-benchmark-validation",
+      "hardware": {
+        "os": "Synthetic Windows fixture",
+        "cpu": "Synthetic CPU",
+        "gpu": "Synthetic GPU",
+        "driver": "synthetic-driver-1",
+        "ram_bytes": 34359738368,
+        "vram_bytes": 12884901888
+      },
+      "telemetry": {
+        "method": "Synthetic CSV fixture; not a hardware capture",
+        "interval_ms": 1000
+      },
+      "outcomes": {
+        "crash": "unverified",
+        "driver_reset": "unverified",
+        "mission_progression": "unverified",
+        "extended_session": "unverified"
+      },
+      "analysis": {
+        "schema_version": 1,
+        "evidence_kind": "synthetic",
+        "source_commit": "1111111111111111111111111111111111111111",
+        "scenario": "Synthetic pipeline fixture; not gameplay",
+        "rendering_correctness": "unverified",
+        "frames": 4,
+        "duration_seconds": 0.185,
+        "average_fps": 21.62162162162162,
+        "frame_time_ms": {
+          "mean": 46.25,
+          "p50": 25,
+          "p95": 110,
+          "p99": 110,
+          "max": 110
+        },
+        "frames_over_30fps_budget": 1,
+        "frames_over_100ms": 1,
+        "peak_process_private_bytes": 2147483648,
+        "peak_dedicated_gpu_bytes": 536870912,
+        "minimum_system_available_bytes": 3221225472,
+        "telemetry_sample_counts": {
+          "process_private_bytes": 2,
+          "dedicated_gpu_bytes": 1,
+          "system_available_bytes": 2
+        },
+        "screening_checks": {
+          "gameplay": false,
+          "rendering_correctness": null,
+          "at_least_ten_minutes": false,
+          "p99_within_30fps_budget": false,
+          "no_frame_over_100ms": false,
+          "private_memory_within_24gib_guard": true,
+          "dedicated_memory_within_10gib": true,
+          "system_available_at_least_2gib": true
+        },
+        "screening_pass": false,
+        "target_accepted": false,
+        "acceptance_requires": [
+          "matched scenario and configuration",
+          "telemetry coverage review",
+          "crash and driver-event review",
+          "mission progression review",
+          "rendering correctness evidence",
+          "extended-session evidence"
+        ]
+      },
+      "worker": {
+        "run_id": "synthetic-build-001",
+        "action": "build",
+        "source_commit": "1111111111111111111111111111111111111111",
+        "status": "passed",
+        "started_utc": "2026-01-01T00:00:00Z",
+        "finished_utc": "2026-01-01T00:00:01Z",
+        "worker_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "supervisor_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+        "protocol_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "configuration_sha256": "3daf3791352856713daf0ae302998b8b932ac9ce69145d6431076fddd979a963",
+        "executable_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "environment": {
+          "rustc": "rustc synthetic\nhost: synthetic",
+          "cargo": "cargo synthetic",
+          "os": "Synthetic Windows fixture",
+          "adapters": [
+            {
+              "Name": "Synthetic GPU",
+              "DriverVersion": "synthetic-driver-1"
+            }
+          ],
+          "installed_physical_bytes": 34359738368
+        },
+        "steps": [
+          {
+            "name": "build",
+            "exit_code": 0,
+            "duration_seconds": 1,
+            "stop_reason": "exited",
+            "peak_job_memory_bytes": 1073741824
+          }
+        ]
+      },
+      "build_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "configuration_sha256": "9b7bc6230fb5d250467048948b42a74f8a726587c1c4cfb869b68254715bf4d7"
+    }
+  ]
+}

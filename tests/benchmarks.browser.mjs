@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { exportResults } from '../scripts/export-lab-results.mts'
+import { guiFixtures } from '../scripts/gui-acceptance/fixtures.mjs'
 
 const { chromium, expect } = await import(process.env.PLAYWRIGHT_PACKAGE ? pathToFileURL(join(process.env.PLAYWRIGHT_PACKAGE, 'index.mjs')).href : '@playwright/test')
 const scratch = await mkdtemp(join(tmpdir(), 'vilauncher-browser-'))
@@ -18,11 +19,12 @@ const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
 // No community services / external resources can be reached during this test.
 await page.route('**/*', (route) => new URL(route.request().url()).origin === new URL(baseURL).origin ? route.continue() : route.abort())
-const importFile = async (bundle) => {
+const importRawFile = async (buffer, name = 'synthetic-results.json') => {
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Import benchmark JSON', exact: true }).click()
-  await (await chooser).setFiles({ name: 'synthetic-results.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bundle)) })
+  await (await chooser).setFiles({ name, mimeType: 'application/json', buffer })
 }
+const importFile = (bundle) => importRawFile(Buffer.from(JSON.stringify(bundle)))
 try {
   const out = join(scratch, 'result.json')
   await exportResults({ analysis: fixture('analysis'), metadata: fixture('metadata'), configuration: fixture('configuration'), worker: fixture('worker'), out })
@@ -30,6 +32,11 @@ try {
   await page.goto(`${baseURL}/?state=ready`)
   await expect(page.getByRole('heading', { name: 'Belobug', exact: true })).toBeVisible()
   await expect(page.getByText('Community-reported FPS', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await expect(page.getByText('Updates are off in this development build', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Check now', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Update and restart', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
   // Keyboard tab navigation opens the new panel through the existing tablist.
   await page.getByRole('tab', { name: 'Activity', exact: true }).click()
   await page.keyboard.press('ArrowRight')
@@ -54,6 +61,14 @@ try {
   await importFile(wrong); await expect(page.getByRole('alert')).toContainText('selected project ID')
   const unsafe = structuredClone(bundle); unsafe.runs[0].command = 'not-executed'
   await importFile(unsafe); await expect(page.getByRole('alert')).toContainText('unknown fields')
+  const nativeFiles = await guiFixtures()
+  await importRawFile(nativeFiles['malformed.json'], 'malformed.json')
+  await expect(page.getByRole('alert')).toHaveText('Import refused: Invalid benchmark JSON')
+  await importRawFile(nativeFiles['oversized.json'], 'oversized.json')
+  await expect(page.getByRole('alert')).toContainText('1 MiB')
+  const falseAcceptance = structuredClone(bundle); falseAcceptance.runs[0].analysis.target_accepted = true
+  await importFile(falseAcceptance); await expect(page.getByRole('alert')).toContainText('target_accepted')
+  await expect(page.getByText('synthetic-pipeline-001', { exact: true })).toHaveCount(1)
   const script = structuredClone(bundle)
   script.runs[0].run_id = 'synthetic-script-text'
   script.runs[0].analysis.scenario = '<img src=x onerror="window.__benchmarkExecuted=true">'

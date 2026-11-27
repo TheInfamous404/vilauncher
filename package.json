@@ -8,8 +8,10 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
+    "tauri:dev-build": "tauri build --no-bundle --config src-tauri/tauri.dev-build.conf.json",
     "typecheck": "tsc -b && tsc -p tsconfig.benchmarks.json",
     "test:benchmarks": "node --test --test-isolation=none tests/benchmarks.test.mjs",
+    "test:gui": "node --test tests/gui-acceptance.test.mjs",
     "ci:check": "node scripts/ci.mjs",
     "agent": "node scripts/vilauncher-agent.mjs"
   },

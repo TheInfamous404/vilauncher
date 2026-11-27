@@ -63,6 +63,13 @@ jobs:
       - name: Test benchmark import and export
         run: pnpm test:benchmarks
 
+      - name: Test GUI acceptance fixtures
+        run: pnpm test:gui
+
+      - name: Test GUI evidence policy with synthetic inputs
+        shell: pwsh
+        run: ./scripts/gui-acceptance/Test-GuiPolicy.ps1
+
       - name: Test the launcher
         working-directory: src-tauri
         run: cargo test --locked
