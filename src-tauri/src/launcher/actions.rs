@@ -122,6 +122,10 @@ pub(crate) enum Action {
         repo: String,
         value: Option<String>,
     },
+    SetProjectNativePlay {
+        repo: String,
+        enabled: bool,
+    },
     SetProjectSwitches {
         repo: String,
         value: Option<String>,
@@ -492,6 +496,11 @@ impl App {
                 self.tidy_launch(&repo);
                 Value::Null
             }
+            Action::SetProjectNativePlay { repo, enabled } => {
+                self.launch_mut(&repo).native_play = enabled;
+                self.tidy_launch(&repo);
+                Value::Null
+            }
             Action::SetProjectSwitches { repo, value } => {
                 let launch = self.launch_mut(&repo);
                 if value.is_none() {
@@ -797,6 +806,7 @@ impl App {
         let key = project_key(repo);
         if self.saved.project_launch.get(&key).is_some_and(|launch| {
             launch.args.is_none()
+                && !launch.native_play
                 && launch.switches.is_none()
                 && launch.graphics.is_none()
                 && launch.notes.is_empty()

@@ -27,6 +27,7 @@ const state = {
   log: mode === "job" ? Array.from({ length: 40 }, (_, i) => `   Compiling crate-${i} v0.${i}.0`) : [] as string[],
   graphics,
   overrides: new Map<string, Graphics>(),
+  nativePlay: new Set<string>(),
   notes: new Map<string, string>(),
   warm: false,
   notice: params.get("notice") !== "0",
@@ -63,6 +64,7 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
     activity: installed ? { updated_ago: "Updated 2 days ago", pending: null, new_install: false, last_run: "Yesterday, 21:14" } : null,
     launch: {
       args: null,
+      native_play: state.nativePlay.has(s.repo),
       switches: null,
       script_options: null,
       script_state: { ray_tracing: false, probe_rays: false, hooks: false },
@@ -210,6 +212,10 @@ async function act(a: Action): Promise<unknown> {
     case "set_project_graphics":
       if (a.graphics) state.overrides.set(a.repo, a.graphics)
       else state.overrides.delete(a.repo)
+      break
+    case "set_project_native_play":
+      if (a.enabled) state.nativePlay.add(a.repo)
+      else state.nativePlay.delete(a.repo)
       break
     case "set_project_notes":
       state.notes.set(a.repo, a.notes)

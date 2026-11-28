@@ -92,6 +92,7 @@ struct ActivityView {
 #[derive(Serialize)]
 struct LaunchView {
     args: Option<String>,
+    native_play: bool,
     switches: Option<String>,
     script_options: Option<script_preset::Options>,
     /// Which script toggles are on in the switches.
@@ -401,6 +402,7 @@ impl App {
                 last_run: a.last_run.and_then(local_time),
             }),
             launch: LaunchView {
+                native_play: launch.is_some_and(|l| l.native_play),
                 args: launch.and_then(|l| l.args.clone()),
                 switches,
                 script_options: launch.and_then(|l| l.script_options),

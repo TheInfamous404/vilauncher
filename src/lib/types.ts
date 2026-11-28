@@ -76,6 +76,7 @@ export interface Project {
   } | null
   launch: {
     args: string | null
+    native_play: boolean
     switches: string | null
     script_options: ScriptOptions | null
     script_state: ScriptOptions
@@ -248,6 +249,7 @@ export type Action =
   | { type: "set_default_graphics"; graphics: Graphics }
   | { type: "set_project_graphics"; repo: string; graphics: Graphics | null }
   | { type: "set_project_args"; repo: string; value: string | null }
+  | { type: "set_project_native_play"; repo: string; enabled: boolean }
   | { type: "set_project_switches"; repo: string; value: string | null }
   | { type: "set_script_option"; repo: string; option: keyof ScriptOptions; enabled: boolean }
   | { type: "set_project_notes"; repo: string; notes: string }
