@@ -1,5 +1,10 @@
 # Owner-run Windows GUI acceptance
 
+For the frozen `b894a69` package, start with [the concise owner procedure](M1-OWNER-PROCEDURE.md).
+It reuses that exact archive and adds an explicit isolated-settings write/check.
+The sections below retain the full helper/build background; no repackaging is
+needed for documentation or additional Linux acceptance coverage.
+
 Prepared on Devbox. Windows execution needs separate owner approval. These helpers
 do not install the launcher, sign, bundle, push, publish, touch the runtime checkout,
 or activate the unattended worker. Dependency downloads in the approved **build**
