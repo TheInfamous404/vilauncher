@@ -2762,6 +2762,8 @@ fn nvidia_overlay_source(root: &Path) -> bool {
     .all(|file| root.join(file).is_file())
 }
 
+const NATIVE_ARGS_UNSUPPORTED: &str = "Native F1 Play cannot represent these launch arguments or output resolution. Use native Play options, or disable native F1 Play to keep using run.";
+
 fn native_nvidia_args(l: &Launch, help: &str) -> Option<Vec<String>> {
     let supports = |flag: &str| help.split_whitespace().any(|word| word == flag);
     if ![
@@ -2984,6 +2986,48 @@ fn native_play_command_never_uses_the_generic_run_route() {
 }
 
 #[test]
+fn native_play_follows_graphics_lowered_by_crash_repairs() {
+    // play() translates the launch again after run_fixes, so the lowered profile must
+    // still be representable and must reach the runtime as --series-s and --res.
+    let help = "--series-s --res --dlss --set --no-framegen-ready --fps --framegen";
+    let job = Arc::new(Mutex::new(Job::default()));
+    for memory in [true, false] {
+        for output in [
+            OutputResolution::Default,
+            OutputResolution::P720,
+            OutputResolution::P1080,
+            OutputResolution::P1440,
+            OutputResolution::P2160,
+        ] {
+            let mut launch = test_launch(PathBuf::from("game"));
+            launch.series_s = false;
+            launch.output = output;
+            launch.graphics.series_s = false;
+            launch.graphics.render_scale = 1.0;
+            launch.graphics.output = output;
+            fix_graphics(&job, &test_project(), &mut launch, memory).unwrap();
+            let args = native_nvidia_args(&launch, help)
+                .unwrap_or_else(|| panic!("repaired {output:?} is not representable"));
+            assert_eq!(args[0], "--series-s", "{output:?} lost Series S");
+            let expected = match launch.output {
+                OutputResolution::P1080 => Some("1080to1440"),
+                OutputResolution::P2160 => Some("4k"),
+                _ => None,
+            };
+            assert_eq!(
+                args.iter()
+                    .position(|arg| arg == "--res")
+                    .map(|i| args[i + 1].as_str()),
+                expected
+            );
+            if memory && matches!(output, OutputResolution::P1440 | OutputResolution::P2160) {
+                assert_eq!(launch.output, OutputResolution::P1080);
+            }
+        }
+    }
+}
+
+#[test]
 fn native_play_translates_only_supported_profile_and_arguments() {
     let mut launch = test_launch(PathBuf::from("game with spaces"));
     let help = "--series-s --res --dlss --set --no-framegen-ready --fps --framegen";
@@ -3082,9 +3126,8 @@ fn play(
         }
         let help = victory_help(&exe, "play")
             .ok_or("This runtime does not expose a supported play subcommand. Disable native F1 Play to keep using run.")?;
-        let args = native_nvidia_args(l, &help)
-            .ok_or("Native F1 Play cannot represent these launch arguments or output resolution. Use native Play options, or disable native F1 Play to keep using run.")?;
-        Some((root, args))
+        native_nvidia_args(l, &help).ok_or(NATIVE_ARGS_UNSUPPORTED)?;
+        Some((root, help))
     } else {
         None
     };
@@ -3105,7 +3148,10 @@ fn play(
         }
     }
     stage(job, ctx, "Playing");
-    let mut c = if let Some((root, args)) = native {
+    let mut c = if let Some((root, help)) = native {
+        // Repairs may have lowered the graphics (Series S, output) since the check above:
+        // translate the repaired launch, and still refuse rather than fall back to run.
+        let args = native_nvidia_args(l, &help).ok_or(NATIVE_ARGS_UNSUPPORTED)?;
         job.lock()
             .unwrap()
             .log

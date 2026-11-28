@@ -72,6 +72,16 @@ the native command passes `play` with the game path (spaces included) as one
 argument, the source root as working folder and the launcher's data folder, and
 never contains `run`, `--execute`, `--console` or `--`.
 
+Fixed in review: the native arguments were computed before the pre-Play
+repairs. After a GPU memory or device crash, `fix_graphics` turns on Series S and
+lowers the output, so the native start ignored those repairs: 10 of 10 executed
+repair cases sent stale arguments, most without `--series-s`. `play()` now
+refuses an unsupported launch before repairs, and translates the repaired launch
+again just before starting, still refusing rather than falling back.
+`native_play_follows_graphics_lowered_by_crash_repairs` covers this. The same
+scenarios passed in a harness of the verbatim `fix_graphics` and
+`native_nvidia_args`.
+
 Source review: all Play actions go through `play()`. With the option on, every
 unsupported case returns an error before repair or warm-up, and `run` is only
 built when it is off. Victory source installs remove the generic Rust install
@@ -90,7 +100,7 @@ Package this commit with `scripts/gui-acceptance/package.mjs` into an unused
 [WINDOWS-GUI-ACCEPTANCE.md](WINDOWS-GUI-ACCEPTANCE.md): `Run-FullValidation.ps1`
 Preflight, then Run (locked `cargo test`), then `Test-UpdaterProfiles.ps1`.
 Require `passed`. Also confirm from the build log that `native_play_` and
-`native_nvidia_` tests ran and passed (four tests). Stop on any failure.
+`native_nvidia_` tests ran and passed (five tests). Stop on any failure.
 
 ### B. Native F1 Play (one approved session)
 
