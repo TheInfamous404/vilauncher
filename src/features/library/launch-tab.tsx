@@ -21,9 +21,16 @@ export function LaunchTab({ project: p }: { project: Project }) {
   const options = l.script_options
   return (
     <div className="max-w-[760px] space-y-8">
-      <Group title="Arguments" description={p.standalone ? "Passed to the program when it starts." : "Added to victory run. Arguments for the game itself go after --."}>
+      {p.kind === "git" && !p.standalone && (
+        <Group title="Runtime F1 settings">
+          <Row label="Use native F1 Play" hint="Opt in for compatible Hyphennn source builds. The runtime applies its own defaults, saves F1 choices and owns restart behavior. This can change the launch configuration; keep it fixed during a comparison series. Unsupported arguments stop launch.">
+            <Switch checked={l.native_play} onCheckedChange={(enabled) => void run({ type: "set_project_native_play", repo: p.repo, enabled })} aria-label="Use native F1 Play" />
+          </Row>
+        </Group>
+      )}
+      <Group title="Arguments" description={p.standalone ? "Passed to the program when it starts." : l.native_play ? "Native Play options such as --series-s, --res or --fps. Generic run flags and game arguments are unsupported." : "Added to victory run. Arguments for the game itself go after --."}>
         <Row stacked label={l.args == null && !p.standalone ? "Using your default arguments" : "This project's arguments"}>
-          <Input value={args} onChange={(e) => setArgs(e.target.value)} placeholder={p.standalone ? "Program arguments" : "--strict -- -windowed"} className="font-mono text-secondary" aria-label="Launch arguments" />
+          <Input value={args} onChange={(e) => setArgs(e.target.value)} placeholder={p.standalone ? "Program arguments" : l.native_play ? "--series-s --dlss off --fps 30" : "--strict -- -windowed"} className="font-mono text-secondary" aria-label="Launch arguments" />
           {l.args != null && !p.standalone && (
             <Button size="sm" variant="ghost" onClick={() => void run({ type: "set_project_args", repo: p.repo, value: null })}>Use default</Button>
           )}
