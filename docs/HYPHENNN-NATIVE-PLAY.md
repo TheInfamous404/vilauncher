@@ -121,6 +121,10 @@ script for that candidate does the following, and stops at the first failure:
   `signCommand`, storage under `<root>\gui\tauri`
 - runs `Test-UpdaterProfiles.ps1`: release with `dev-build` has updates off and
   the refusal test runs; release production has updates on
+- checks the evidence executable itself: it is `VILauncher.exe` (the Cargo
+  binary name; the overlay does not rename it), and isolation shows in its
+  version resource (`ProductName` = `VILauncher Native Validation`) and in the
+  embedded validation identifier and storage path. It is unsigned.
 - hashes the installed VILauncher executables, `%APPDATA%\VILauncher\settings.json`
   and the real `%LOCALAPPDATA%\victory\victory-settings.txt` before and after,
   and requires them unchanged
@@ -129,7 +133,7 @@ script for that candidate does the following, and stops at the first failure:
 
 The launcher and runtime both resolve `%APPDATA%` and `%LOCALAPPDATA%` from the
 environment. The owner script therefore starts a copy of the Phase A evidence
-executable (`VILauncher Native Validation.exe`) with `APPDATA`, `LOCALAPPDATA`,
+executable (`artifacts\VILauncher.exe`, as the pinned policy requires) with `APPDATA`, `LOCALAPPDATA`,
 `WEBVIEW2_USER_DATA_FOLDER` and `TEMP` under a new `<root>\f1-acceptance-…`
 folder, offline. Its seeded `settings.json` names only a **copied** workspace
 (`repos\<slug>` and the built `target\<slug>`) and the game folder. The real
