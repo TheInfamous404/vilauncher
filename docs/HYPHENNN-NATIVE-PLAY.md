@@ -25,50 +25,125 @@ In inspected Hyphennn runtime `f299fba1a02b68dba12b2f8d995dacaeb55081ef`, native
 also replaces most inherited `VICTORY_*` variables, applies runtime defaults and
 chooses its own log file. Explicit launcher switch overrides are translated to
 `--set`; defaults from a confirmed Foxhound script are omitted as upstream does.
-Saved settings can take precedence over command-line profile options. The file
-is shared by native Play users in that Windows profile, not isolated per project.
-Record its exact bytes/hash and keep launch mode fixed in a comparison series.
+Precedence in `play.rs` is: launcher profile options (`--series-s`, `--res`,
+`--dlss`, `--fps`, `--framegen`) < saved F1 menu values < `--set`. The file is
+shared by every native Play start that sees the same `%LOCALAPPDATA%`, not isolated
+per project.
+
+**F1 restart drops launcher `--set` overrides.** The runtime restarts from
+`VICTORY_MENU_PLAY` (its own executable) and `VICTORY_MENU_ARGS` (`play '<game>'`),
+and only `VICTORY_GAME_DIR`, `VICTORY_DATA_DIR`, `VICTORY_CACHE_DIR`,
+`VICTORY_STREAMLINE_DIR`, `VICTORY_CONFIG` and `VICTORY_LOG` survive. The
+launcher's switches (for example `VICTORY_FULLSCREEN` and graphics fixes) apply
+to the first start only. Saves stay in the launcher-selected data folder across
+restarts. This is runtime behaviour and is not changed here.
 
 Upstream PR #38's generic graphics-preservation option and PR #43's executable /
 build-branch selection are separate changes. Neither is included here.
 
 ## Validation recorded on Devbox
 
-- Agent CLI, TypeScript checks, production Vite build, benchmark import/export
-  tests and GUI fixture tests: passed.
-- Portable PowerShell GUI evidence policy: passed, including 22 refusal cases.
-- Offline benchmark browser suite: passed.
-- [Native Play UI regression](../tests/native-play.browser.mjs): passed against
-  the development mock; default-off, per-project independence, navigation and
-  disabling. No backend or game was executed.
-- Three Rust regressions cover command generation, supported/unsupported
-  arguments and settings round-trip. **Not executed:** Cargo/Rust are unavailable
-  on Devbox. Rust compilation, Rust formatting/lint checks and Windows behavior
-  remain pending. A browser mock is not evidence of runtime persistence.
+First pass (`efbd77e`): agent CLI, TypeScript, Vite build, benchmark and GUI
+fixture tests, PowerShell GUI policy, offline benchmark and native Play browser
+suites passed. Rust was not run.
+
+Second pass (Rust 1.98.1 toolchain, locked crates, this commit):
+
+- `rustfmt --check`: the native Play code is clean. Two older differences in
+  `diagnose.rs` and `launcher.rs` predate this branch and are left alone.
+- `cargo check --locked --all-targets --target x86_64-pc-windows-msvc`, default
+  and `--features dev-build`, plus `--release`: passed with no warnings. Clippy:
+  the new code is clean; the one remaining warning (`updater.rs`) predates it.
+- Linux has no C compiler, Windows resource compiler or MSVC/Windows SDK
+  libraries. For the type check only, `ring`'s C build was skipped and the
+  icon/manifest resource step stubbed; neither affects Rust type checking. **The
+  Rust tests were compiled but not executed:** no Windows link or run is
+  possible on Devbox, and a Linux test binary would need WebKitGTK.
+- `native_nvidia_args`, extracted verbatim and compiled standalone, passed 33
+  executed assertions: resolution mapping, explicit `--res` winning, valid
+  native options, and refusal of `run`, `--execute`, `--console`, `--strict`,
+  `--`, game arguments, missing values, unsupported runtime flags and runtimes
+  without native `play`.
+- Agent CLI 1/1, GUI fixtures 4/4, benchmarks 9/9 (1 pre-existing skip),
+  typecheck, Vite build, native Play and benchmark browser suites: passed.
+
+Added Rust regressions: settings saved before this option deserialize with it off;
+the native command passes `play` with the game path (spaces included) as one
+argument, the source root as working folder and the launcher's data folder, and
+never contains `run`, `--execute`, `--console` or `--`.
+
+Source review: all Play actions go through `play()`. With the option on, every
+unsupported case returns an error before repair or warm-up, and `run` is only
+built when it is off. Victory source installs remove the generic Rust install
+marker, so they reach the native path. Presets do not carry the option, so it
+cannot spread between projects.
 
 ## Owner acceptance gate (requires separate approval)
 
-After reviewing this draft, use a separately identified successor build; do not
-overwrite the frozen M1 archive or accepted experiment evidence. First compile
-and run Rust tests in both ordinary and `dev-build` configurations, with the
-existing updater profile assertions. Keep installation and gameplay out of this
-build/test gate.
+Use a separately identified successor build. Do not overwrite the frozen M1
+archive, accepted evidence or the installed launcher.
 
-A later, explicitly approved native session must record launcher source/exe
-identity, runtime source/exe identity, build profile, complete effective switches,
-native Play settings bytes/hash, game/capture identity and raw logs. Confirm:
+### A. Build and Rust tests (Windows, no gameplay)
 
-1. Existing settings deserialize with native Play off and retain generic `run`.
-2. Opt-in for the compatible source install produces `play <game path>`, including
-   paths with spaces; incompatible source/arguments/output fail without fallback.
-3. On first authorized F1 save, the expected file is written; close/relaunch
-   retains the choice; F1 restart uses the runtime's recorded executable/arguments.
-4. Other projects retain their launch mode; launcher settings stay in the selected
-   acceptance profile. Shared runtime F1 settings are recorded separately.
-5. Re-run offline benchmark import/provenance/refusal/isolation acceptance for the
-   successor. Preserve FPS/frame-time provenance and keep worker evidence distinct.
+Package this commit with `scripts/gui-acceptance/package.mjs` into an unused
+`candidate-…` folder, then follow the **Owner build phase** in
+[WINDOWS-GUI-ACCEPTANCE.md](WINDOWS-GUI-ACCEPTANCE.md): `Run-FullValidation.ps1`
+Preflight, then Run (locked `cargo test`), then `Test-UpdaterProfiles.ps1`.
+Require `passed`. Also confirm from the build log that `native_play_` and
+`native_nvidia_` tests ran and passed (four tests). Stop on any failure.
 
-Native Play can offer NVIDIA component downloads when DLSS is selected and files
-are missing. For an approved offline test, use already staged components or
-`--dlss off --no-framegen-ready`, inspect existing saved choices first, and stop
-on a component prompt. No native jobs, installation or gameplay were run here.
+### B. Native F1 Play (one approved session)
+
+The GUI helper permits only Settings and Benchmarks with a synthetic project, so
+this phase is separate. Use the candidate's evidence-copy `VILauncher.exe`
+(`dev-build`: updater off, storage under the candidate root). Close GTA,
+`victory.exe` and every VILauncher window.
+
+```powershell
+$acc = 'C:\vil-acceptance\native-play-01'        # new, unused
+if (Test-Path -LiteralPath $acc) { throw 'Use a new folder' }
+New-Item -ItemType Directory "$acc\appdata","$acc\localappdata","$acc\evidence" | Out-Null
+# Real F1 file, recorded and left untouched (this run uses its own LOCALAPPDATA).
+$real = "$env:LOCALAPPDATA\victory\victory-settings.txt"
+if (Test-Path $real) { Get-FileHash $real | Out-File "$acc\evidence\real-f1-before.txt" }
+$exe = '<candidate root>\gui\bin\VILauncher.exe'   # or the evidence copy named in result.json
+Get-FileHash $exe | Out-File "$acc\evidence\launcher-exe.txt"
+$env:APPDATA = "$acc\appdata"; $env:LOCALAPPDATA = "$acc\localappdata"
+& $exe   # child of this shell only; the user environment is unchanged
+```
+
+In the window, set the install folder to a workspace that holds the Hyphennn
+source install (`repos\<slug>` with `Get-NVIDIA-DLSS.cmd`,
+`scripts/play-foxhound.ps1`, `apps/victory/src/play.rs`, and its built
+`target\<slug>\…\victory.exe`). Prefer a copy, because Play writes
+`logs\<slug>.log` and `data\<slug>`. Set the game folder. Then:
+
+1. **Default off.** In Hyphennn's Launch options, *Use native F1 Play* is off.
+   Play: `logs\<slug>.log` has no `Using native NVIDIA Play` line and no runtime
+   `Log:` line, and no `$acc\localappdata\victory` folder appears. Close the game.
+2. **Refusal, no fallback.** Turn the option on and set arguments to `--strict`.
+   Play must stop with *cannot represent these launch arguments* and start no
+   game. Repeat with `-- -windowed`.
+3. **Opt-in.** Set arguments to `--dlss off --no-framegen-ready` (no DLSS
+   download prompt; stop if one appears). Play: the log shows `Using native
+   NVIDIA Play` and the runtime's `Log: …\victory\logs\…` line. That runtime log
+   starts `# console=… switches:` and lists the effective settings.
+   `$acc\localappdata\victory\victory-settings.txt` does not exist yet.
+4. **F1 save.** In game, open F1, change one value (for example the FPS cap) and
+   save. Require `victory-settings.txt` with that value. Record its hash and bytes.
+5. **F1 restart.** Use the F1 restart. The game comes back with the saved value,
+   in the same saves (`VICTORY_DATA_DIR`). Launcher `--set` switches are not
+   expected to carry over (see above). Close the game.
+6. **Relaunch and launcher restart.** Play again: the saved value is kept. Close
+   VILauncher, start it again the same way: the option is still on for Hyphennn
+   and the value is still kept.
+7. **Isolation.** Another project's Launch options still show the option off,
+   and its Play uses `run`. `$acc\appdata\VILauncher\settings.json` has
+   `"native_play": true` only under Hyphennn's key. The real F1 file's hash
+   matches `real-f1-before.txt`, and the installed launcher's settings are unchanged.
+8. Turn the option off and Play once: `run` route again. Close everything.
+
+Keep `logs\<slug>.log`, the runtime log from `%LOCALAPPDATA%\victory\logs`, the
+F1 file, both hashes and the settings file in `$acc\evidence`. Review them
+locally before sharing. Then rerun the offline benchmark import acceptance for
+the successor, keeping FPS/frame-time provenance and worker evidence distinct.

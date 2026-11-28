@@ -2820,16 +2820,15 @@ fn native_nvidia_command(
     l: &Launch,
     args: &[String],
 ) -> Command {
-    let baseline = l
-        .foxhound_preset
-        .then(|| {
-            std::fs::read_to_string(root.join("scripts/play-foxhound.ps1"))
-                .ok()
-                .and_then(|script| script_preset::parse(&script).ok())
-                .map(|(switches, _)| switches)
-                .unwrap_or_default()
-        })
-        .unwrap_or_default();
+    let baseline = if l.foxhound_preset {
+        std::fs::read_to_string(root.join("scripts/play-foxhound.ps1"))
+            .ok()
+            .and_then(|script| script_preset::parse(&script).ok())
+            .map(|(switches, _)| switches)
+            .unwrap_or_default()
+    } else {
+        String::new()
+    };
     let defaults: std::collections::BTreeMap<_, _> = baseline
         .lines()
         .filter_map(|line| line.split_once('='))
@@ -2929,6 +2928,59 @@ fn native_play_is_opt_in_per_project_and_round_trips() {
     let restored: Saved = serde_json::from_str(&serde_json::to_string(&saved).unwrap()).unwrap();
     assert!(restored.project_launch["test/native"].native_play);
     assert!(!restored.project_launch["test/run"].native_play);
+
+    // Settings saved before this option existed keep the established run route.
+    let legacy: Saved = serde_json::from_str(
+        r#"{"project_launch":{"test/legacy":{"args":"--strict","notes":"kept"}}}"#,
+    )
+    .unwrap();
+    assert!(!legacy.project_launch["test/legacy"].native_play);
+    assert_eq!(
+        legacy.project_launch["test/legacy"].args.as_deref(),
+        Some("--strict")
+    );
+}
+
+#[test]
+fn native_play_command_never_uses_the_generic_run_route() {
+    let game_dir = PathBuf::from("C:/Games/game with spaces");
+    let mut launch = test_launch(game_dir.clone());
+    launch.series_s = true;
+    launch.fullscreen = true;
+    launch.args = vec!["--dlss".into(), "off".into()];
+    let help = "--series-s --res --dlss --set --no-framegen-ready --fps --framegen";
+    let args = native_nvidia_args(&launch, help).unwrap();
+    let root = PathBuf::from("source root");
+    let command = native_nvidia_command(
+        &root.join("victory.exe"),
+        &root,
+        &test_project(),
+        &launch,
+        &args,
+    );
+    let command_args: Vec<_> = command.get_args().map(|arg| arg.to_owned()).collect();
+    assert_eq!(command_args[0], "play");
+    // The game path, spaces included, is one argument directly after `play`.
+    assert_eq!(command_args[1], game_dir.join(EXE_NAME).as_os_str());
+    for generic in ["run", "--execute", "--console", "--"] {
+        assert!(
+            !command_args.iter().any(|arg| arg == generic),
+            "native Play passed generic `{generic}`"
+        );
+    }
+    assert!(command_args.iter().any(|arg| arg == "VICTORY_FULLSCREEN=1"));
+    assert_eq!(
+        &command_args[command_args.len() - 3..],
+        ["--series-s", "--dlss", "off"]
+    );
+    assert_eq!(command.get_current_dir(), Some(root.as_path()));
+    let envs: std::collections::HashMap<_, _> = command.get_envs().collect();
+    assert_eq!(
+        envs[std::ffi::OsStr::new("VICTORY_GAME_DIR")],
+        Some(game_dir.as_os_str())
+    );
+    assert!(envs[std::ffi::OsStr::new("VICTORY_DATA_DIR")]
+        .is_some_and(|dir| Path::new(dir).ends_with(Path::new("data").join(slug("owner/test")))));
 }
 
 #[test]
@@ -2936,7 +2988,10 @@ fn native_play_translates_only_supported_profile_and_arguments() {
     let mut launch = test_launch(PathBuf::from("game with spaces"));
     let help = "--series-s --res --dlss --set --no-framegen-ready --fps --framegen";
     launch.series_s = true;
-    assert_eq!(native_nvidia_args(&launch, help).unwrap(), vec!["--series-s"]);
+    assert_eq!(
+        native_nvidia_args(&launch, help).unwrap(),
+        vec!["--series-s"]
+    );
     launch.output = OutputResolution::P1080;
     assert_eq!(
         native_nvidia_args(&launch, help).unwrap(),
@@ -2967,7 +3022,9 @@ fn play(
     choice: &saves::LaunchSave,
 ) -> Result<(), String> {
     if l.native_play && p.runs_standalone() {
-        return Err("Native F1 Play requires a compatible source-installed VIctory project.".into());
+        return Err(
+            "Native F1 Play requires a compatible source-installed VIctory project.".into(),
+        );
     }
     if p.runs_standalone() {
         let (exe, dir) = if let Some(exe) = p.archive_program() {
