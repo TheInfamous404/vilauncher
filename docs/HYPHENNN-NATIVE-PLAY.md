@@ -91,69 +91,78 @@ cannot spread between projects.
 ## Owner acceptance gate (requires separate approval)
 
 Use a separately identified successor build. Do not overwrite the frozen M1
-archive, accepted evidence or the installed launcher.
+archive, accepted evidence or the installed launcher. Keep Windows CI off
+(`[skip ci]` heads) until the isolated candidate has passed. The candidate
+overlay has no signing command and no bundle, and the build runner clears the
+signing variables.
 
-### A. Build and Rust tests (Windows, no gameplay)
+Order matters. `Test-UpdaterProfiles.ps1` and the benchmark GUI helper both
+refuse once `<root>\gui` exists. The candidate's Tauri storage is fixed at build
+time to `<root>\gui\tauri`, so any run of the candidate, including this F1 phase,
+creates it. Run A, then the optional benchmark GUI helper, then B.
 
-Package this commit with `scripts/gui-acceptance/package.mjs` into an unused
-`candidate-…` folder, then follow the **Owner build phase** in
-[WINDOWS-GUI-ACCEPTANCE.md](WINDOWS-GUI-ACCEPTANCE.md): `Run-FullValidation.ps1`
-Preflight, then Run (locked `cargo test`), then `Test-UpdaterProfiles.ps1`.
-Require `passed`. Also confirm from the build log that `native_play_` and
-`native_nvidia_` tests ran and passed (five tests). Stop on any failure.
+### A. Build, Rust tests and updater profiles (no GUI, no gameplay)
 
-### B. Native F1 Play (one approved session)
+Package the exact commit with `scripts/gui-acceptance/package.mjs`. The owner
+script for that candidate does the following, and stops at the first failure:
 
-The GUI helper permits only Settings and Benchmarks with a synthetic project, so
-this phase is separate. Use the candidate's evidence-copy `VILauncher.exe`
-(`dev-build`: updater off, storage under the candidate root). Close GTA,
-`victory.exe` and every VILauncher window.
+- verifies the receipt and archive hashes and the source manifest, and extracts
+  into a fresh root
+- runs `Run-FullValidation.ps1` Preflight, then Run: 7 stages, including
+  `cargo test --locked` and the Tauri `--no-bundle` build with `dev-build`
+- requires these to appear as `... ok` in `rust-tests.stdout.txt`, with
+  `0 failed`: `native_nvidia_play_keeps_f1_defaults_and_passes_profile_overrides`,
+  `native_play_is_opt_in_per_project_and_round_trips`,
+  `native_play_command_never_uses_the_generic_run_route`,
+  `native_play_follows_graphics_lowered_by_crash_repairs`,
+  `native_play_translates_only_supported_profile_and_arguments`,
+  `update_policy_matches_build_configuration` and `development_builds_never_update`
+- checks the overlay: `dev-build`, the validation identifier, no bundle, no
+  `signCommand`, storage under `<root>\gui\tauri`
+- runs `Test-UpdaterProfiles.ps1`: release with `dev-build` has updates off and
+  the refusal test runs; release production has updates on
+- hashes the installed VILauncher executables, `%APPDATA%\VILauncher\settings.json`
+  and the real `%LOCALAPPDATA%\victory\victory-settings.txt` before and after,
+  and requires them unchanged
 
-```powershell
-$acc = 'C:\vil-acceptance\native-play-01'        # new, unused
-if (Test-Path -LiteralPath $acc) { throw 'Use a new folder' }
-New-Item -ItemType Directory "$acc\appdata","$acc\localappdata","$acc\evidence" | Out-Null
-# Real F1 file, recorded and left untouched (this run uses its own LOCALAPPDATA).
-$real = "$env:LOCALAPPDATA\victory\victory-settings.txt"
-if (Test-Path $real) { Get-FileHash $real | Out-File "$acc\evidence\real-f1-before.txt" }
-$exe = '<candidate root>\gui\bin\VILauncher.exe'   # or the evidence copy named in result.json
-Get-FileHash $exe | Out-File "$acc\evidence\launcher-exe.txt"
-$env:APPDATA = "$acc\appdata"; $env:LOCALAPPDATA = "$acc\localappdata"
-& $exe   # child of this shell only; the user environment is unchanged
-```
+### B. Native F1 Play (separate approval; starts the game)
 
-In the window, set the install folder to a workspace that holds the Hyphennn
-source install (`repos\<slug>` with `Get-NVIDIA-DLSS.cmd`,
-`scripts/play-foxhound.ps1`, `apps/victory/src/play.rs`, and its built
-`target\<slug>\…\victory.exe`). Prefer a copy, because Play writes
-`logs\<slug>.log` and `data\<slug>`. Set the game folder. Then:
+The launcher and runtime both resolve `%APPDATA%` and `%LOCALAPPDATA%` from the
+environment. The owner script therefore starts a copy of the Phase A evidence
+executable (`VILauncher Native Validation.exe`) with `APPDATA`, `LOCALAPPDATA`,
+`WEBVIEW2_USER_DATA_FOLDER` and `TEMP` under a new `<root>\f1-acceptance-…`
+folder, offline. Its seeded `settings.json` names only a **copied** workspace
+(`repos\<slug>` and the built `target\<slug>`) and the game folder. The real
+workspace is only read. After each launcher session the script records
+`native_play` keys, the F1 file and the job log. At the end it re-checks the
+installed launcher and the real F1 file.
 
-1. **Default off.** In Hyphennn's Launch options, *Use native F1 Play* is off.
-   Play: `logs\<slug>.log` has no `Using native NVIDIA Play` line and no runtime
-   `Log:` line, and no `$acc\localappdata\victory` folder appears. Close the game.
-2. **Refusal, no fallback.** Turn the option on and set arguments to `--strict`.
-   Play must stop with *cannot represent these launch arguments* and start no
-   game. Repeat with `-- -windowed`.
-3. **Opt-in.** Set arguments to `--dlss off --no-framegen-ready` (no DLSS
-   download prompt; stop if one appears). Play: the log shows `Using native
-   NVIDIA Play` and the runtime's `Log: …\victory\logs\…` line. That runtime log
-   starts `# console=… switches:` and lists the effective settings.
-   `$acc\localappdata\victory\victory-settings.txt` does not exist yet.
-4. **F1 save.** In game, open F1, change one value (for example the FPS cap) and
-   save. Require `victory-settings.txt` with that value. Record its hash and bytes.
-5. **F1 restart.** Use the F1 restart. The game comes back with the saved value,
-   in the same saves (`VICTORY_DATA_DIR`). Launcher `--set` switches are not
-   expected to carry over (see above). Close the game.
-6. **Relaunch and launcher restart.** Play again: the saved value is kept. Close
-   VILauncher, start it again the same way: the option is still on for Hyphennn
-   and the value is still kept.
-7. **Isolation.** Another project's Launch options still show the option off,
-   and its Play uses `run`. `$acc\appdata\VILauncher\settings.json` has
-   `"native_play": true` only under Hyphennn's key. The real F1 file's hash
-   matches `real-f1-before.txt`, and the installed launcher's settings are unchanged.
-8. Turn the option off and Play once: `run` route again. Close everything.
+Checklist:
 
-Keep `logs\<slug>.log`, the runtime log from `%LOCALAPPDATA%\victory\logs`, the
-F1 file, both hashes and the settings file in `$acc\evidence`. Review them
-locally before sharing. Then rerun the offline benchmark import acceptance for
-the successor, keeping FPS/frame-time provenance and worker evidence distinct.
+1. Settings shows *Updates are off in this development build*.
+2. Hyphennn: *Use native F1 Play* is off. Play uses `run`: no `Using native
+   NVIDIA Play` line, and no `victory` folder under the isolated LOCALAPPDATA.
+3. Turn the option on with arguments `--strict`, then `-- -windowed`: Play stops
+   with *cannot represent these launch arguments*, and no game starts.
+4. Set arguments to `--dlss off --no-framegen-ready` and Play: the job log has
+   `Using native NVIDIA Play` and the runtime `Log:` line. Stop if an NVIDIA
+   download prompt appears.
+5. F1: change one value, **set DLSS to off**, then save. `victory-settings.txt`
+   appears in the isolated LOCALAPPDATA with those values.
+6. F1 *SAVE AND RESTART*. The game exits with code 0, and about 3 s later a new
+   console starts `victory.exe play '<game>'`. That restart passes only
+   `--no-framegen-ready`; DLSS comes from the saved file, which is why step 5
+   sets it. The launcher's job ends normally with no crash report, and it no
+   longer tracks, stops or logs the restarted game. Launcher `--set` switches
+   are not reapplied. Saves stay in the copied workspace's `data\<slug>`.
+   Require the saved value, then close the game yourself. Do not press Play while
+   it runs.
+7. Play again: the value is kept. Close and restart the candidate launcher: the
+   option is still on for Hyphennn only (`native_play` on exactly one key).
+8. Another project shows the option off and plays with `run`.
+9. Turn the option off: Play uses `run` again. Its settings entry may disappear
+   if nothing else is set.
+
+Pass needs every check observed, the installed launcher and real F1 file
+unchanged, and the evidence folder returned. `target_accepted` stays false;
+FPS comparisons need their own provenance.
